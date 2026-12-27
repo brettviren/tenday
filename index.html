@@ -5,8 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ten Day</title>
 <meta name="description" content="Ten-day forecast strip and hourly graphs for your saved places.">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#14181d" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" id="tc" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Ten Day">
@@ -14,14 +13,14 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
-:root{color-scheme:light dark;
+:root{color-scheme:light;
  --bg:#fff;--ink:#191d22;--dim:#5d6671;--line:#dfe3e8;--night:#eef1f5;--chip:#eef1f5;
  --temp:#ec4647;--feels:#6a4ce2;--dew:#00997b;--rain:#257de0;--cloud:#9aa5b1;--hum:#d9601f;
  --press:#6a4ce2;--wind:#008a17;--gust:#6a4ce2;--sun:#f2a600;--hi:#c62f31;--lo:#1b64be}
-@media(prefers-color-scheme:dark){:root{
+:root[data-theme=dark]{color-scheme:dark;
  --bg:#14181d;--ink:#eceff2;--dim:#9ba6b2;--line:#2c343d;--night:#1c2229;--chip:#242c35;
  --temp:#eb6263;--feels:#9887ef;--dew:#00a888;--rain:#338ced;--cloud:#6f7c8a;--hum:#e76624;
- --press:#9887ef;--wind:#0aac23;--gust:#9887ef;--sun:#e8a317;--hi:#f58283;--lo:#6aabf1}}
+ --press:#9887ef;--wind:#0aac23;--gust:#9887ef;--sun:#e8a317;--hi:#f58283;--lo:#6aabf1}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.35 system-ui,sans-serif;
@@ -95,7 +94,17 @@ ul{list-style:none;margin:0;padding:0}
 #list li button{width:42px;height:44px;font-size:18px;color:var(--dim)}
 #list li button:disabled{opacity:.25}
 .un{display:flex;align-items:center;justify-content:space-between}
+.un+.un{margin-top:10px}
 </style>
+<script>
+// Runs before the first paint so a saved theme never flashes the other one. "auto" follows the device.
+const sysDark=matchMedia('(prefers-color-scheme: dark)');
+let theme='auto';try{theme=JSON.parse(localStorage.getItem('td.theme'))??'auto'}catch{}
+function applyTheme(){const el=document.documentElement;
+ el.dataset.theme=theme==='auto'?(sysDark.matches?'dark':'light'):theme;
+ document.getElementById('tc').content=getComputedStyle(el).getPropertyValue('--bg').trim()}
+applyTheme();sysDark.addEventListener('change',applyTheme);
+</script>
 </head>
 <body>
 <div class="top">
@@ -118,6 +127,7 @@ ul{list-style:none;margin:0;padding:0}
  <p id="note" role="status" hidden></p><ul id="res"></ul>
  <ul id="list"></ul>
  <div class="un"><span>Units</span><div class="seg" id="units" role="group" aria-label="Units"></div></div>
+ <div class="un"><span>Theme</span><div class="seg" id="theme" role="group" aria-label="Theme"></div></div>
 </dialog>
 <script>
 'use strict';
@@ -305,6 +315,7 @@ function seg(el,opts,get,set){const r=()=>el.replaceChildren(...opts.map(([v,l])
   b.setAttribute('aria-pressed',get()===v);b.onclick=()=>{set(v);r()};return b}));r()}
 seg($('span'),[[10,'10 day'],[5,'5 day'],[2,'2 day']],()=>span,v=>{span=v;save('span',v);draw()});
 seg($('units'),[[false,'°F, mph, in'],[true,'°C, km/h, mm']],()=>metric,v=>{metric=v;save('metric',v);draw()});
+seg($('theme'),[['light','Light'],['dark','Dark'],['auto','Auto']],()=>theme,v=>{theme=v;save('theme',v);applyTheme()});
 
 const ST=Object.fromEntries('Alabama:al,Alaska:ak,Arizona:az,Arkansas:ar,California:ca,Colorado:co,Connecticut:ct,Delaware:de,District of Columbia:dc,Washington, D.C.:dc,Florida:fl,Georgia:ga,Hawaii:hi,Idaho:id,Illinois:il,Indiana:in,Iowa:ia,Kansas:ks,Kentucky:ky,Louisiana:la,Maine:me,Maryland:md,Massachusetts:ma,Michigan:mi,Minnesota:mn,Mississippi:ms,Missouri:mo,Montana:mt,Nebraska:ne,Nevada:nv,New Hampshire:nh,New Jersey:nj,New Mexico:nm,New York:ny,North Carolina:nc,North Dakota:nd,Ohio:oh,Oklahoma:ok,Oregon:or,Pennsylvania:pa,Rhode Island:ri,South Carolina:sc,South Dakota:sd,Tennessee:tn,Texas:tx,Utah:ut,Vermont:vt,Virginia:va,Washington:wa,West Virginia:wv,Wisconsin:wi,Wyoming:wy'.split(/,(?! D\.C)/).map(s=>s.split(':')));
 const slug=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');

@@ -13,7 +13,7 @@ Then open the printed `https://<host>.<tailnet>.ts.net` address on the phone.
 
 Try it on a desktop: `python3 -m http.server -d tenday 8000`, then http://localhost:8000
 
-Places, units and the last forecast for each place are stored on the device only.
+Places, units, theme and the last forecast for each place are stored on the device only.
 After editing files, bump `CACHE` in `sw.js`, or just open the app twice.
 
 Data: https://open-meteo.com (CC BY 4.0, free for non-commercial use).

@@ -1,5 +1,5 @@
 // Caches the app itself so it opens offline. Forecasts are kept by the page in localStorage.
-const CACHE = 'tenday-1';
+const CACHE = 'tenday-2';
 const SHELL = ['./', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'];
 self.addEventListener('install', e => e.waitUntil(
   caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
