@@ -1,0 +1,41 @@
+#+title: tenday
+
+The Ten Day weather page as a command line program: a strip of days above hourly graphs, drawn in a [[https://sw.kovidgoyal.net/kitty/][kitty]] terminal.
+
+* Install
+
+#+begin_src shell
+uv tool install /path/to/this/directory
+#+end_src
+
+* Use
+
+#+begin_src shell
+tenday show Paris                  # ten days, icons and all five graphs
+tenday show Paris, TX -d 3 -g 2    # three days, first two graphs
+tenday show 75460 -g 0 --no-icons  # only the daily numbers
+tenday show -- -33.87,151.21       # a latitude that starts with a minus sign
+tenday find Paris                  # list places with that name
+tenday show Paris -o paris.png     # a PNG file, from any terminal
+#+end_src
+
+~-g~ takes 0 to 5 and shows that many graphs, in this order: temperature, chance of precipitation (with cloud and humidity), precipitation, wind, pressure. The vertical line, and the numbers above each graph, are for the current hour at the place shown.
+
+Any ~show~ option can be given a default through the environment:
+
+#+begin_src shell
+export TENDAY_SHOW_PLACE="Paris, TX" TENDAY_SHOW_UNITS=metric TENDAY_SHOW_DAYS=5
+tenday show
+#+end_src
+
+Pictures need a terminal with the kitty graphics protocol, and don't work inside tmux or screen.
+
+* Cache
+
+Forecasts are kept for one hour in ~$XDG_CACHE_HOME/tenday/~, or ~~/.cache/tenday/~ if that is not set. There is one file per location, always holding ten days, so changing ~-d~ or any other option doesn't fetch again. A forecast is also dropped at the place's midnight, when it would start on the wrong day. Delete the directory to force a fresh fetch.
+
+Looking up a place by name is not cached and always needs the network. Giving ~LAT,LON~ skips the lookup.
+
+* Data
+
+Weather data by [[https://open-meteo.com][Open-Meteo]], CC BY 4.0, free for non-commercial use.

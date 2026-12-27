@@ -1,0 +1,26 @@
+[project]
+name = "tenday"
+version = "0.1.0"
+description = "Ten-day weather forecast strip and hourly graphs, drawn in a kitty terminal"
+readme = {file = "README.org", content-type = "text/org"}
+authors = [
+    { name = "Brett Viren", email = "brett.viren@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "click>=8.5.1",
+    "resvg-py>=0.6.0",
+]
+
+[project.scripts]
+tenday = "tenday.cli:main"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[dependency-groups]
+dev = [
+    "pillow>=13.0.0",
+    "pytest>=9.2.0",
+]
