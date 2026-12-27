@@ -95,6 +95,9 @@ ul{list-style:none;margin:0;padding:0}
 #list li button:disabled{opacity:.25}
 .un{display:flex;align-items:center;justify-content:space-between}
 .un+.un{margin-top:10px}
+#welcome{max-width:560px;margin:auto;padding:28px 8px 0 14px}
+#welcome h1{font-size:22px;margin:0 0 6px}
+#welcome>p{margin:0 0 18px;color:var(--dim)}
 </style>
 <script>
 // Runs before the first paint so a saved theme never flashes the other one. "auto" follows the device.
@@ -109,10 +112,12 @@ applyTheme();sysDark.addEventListener('change',applyTheme);
 <body>
 <div class="top">
  <div class="places"><nav id="tabs" aria-label="Saved places"></nav><button id="edit">Places</button></div>
- <div class="bar"><span id="when" aria-live="polite"></span>
+ <div class="bar" id="bar"><span id="when" aria-live="polite"></span>
   <div class="seg" id="span" role="group" aria-label="Days across the screen"></div></div>
 </div>
 <main>
+ <section id="welcome" aria-labelledby="wt" hidden><h1 id="wt">Welcome to Ten Day</h1>
+  <p>Choose a place to see its ten-day forecast. You can add more, or change units and theme, under Places.</p></section>
  <div id="msg" role="status" hidden></div>
  <div id="fc" hidden><div id="gut" aria-hidden="true"></div>
   <div id="scr" tabindex="0" aria-label="Forecast graphs. Arrow keys move the time cursor."><div id="in"></div></div></div>
@@ -121,10 +126,10 @@ applyTheme();sysDark.addEventListener('change',applyTheme);
 </main>
 <dialog id="dlg" aria-labelledby="dt">
  <div class="dh"><h2 id="dt">Places</h2><button class="txt" id="done">Done</button></div>
- <form id="find"><input id="q" type="search" enterkeyhint="search" autocomplete="off"
+ <div id="pick"><form id="find"><input id="q" type="search" enterkeyhint="search" autocomplete="off"
   aria-label="City, ZIP code or Wunderground link" placeholder="City, ZIP or Wunderground link"><button class="txt">Search</button></form>
  <button class="txt" id="geo">Use my current location</button>
- <p id="note" role="status" hidden></p><ul id="res"></ul>
+ <p id="note" role="status" hidden></p><ul id="res"></ul></div>
  <ul id="list"></ul>
  <div class="un"><span>Units</span><div class="seg" id="units" role="group" aria-label="Units"></div></div>
  <div class="un"><span>Theme</span><div class="seg" id="theme" role="group" aria-label="Theme"></div></div>
@@ -138,7 +143,7 @@ const save=(k,v)=>{try{localStorage.setItem('td.'+k,JSON.stringify(v))}catch{}};
 const HOUR=36e5,DAYS=10,FRESH=15*6e4;
 
 // ---- state
-let places=load('places',[{id:'5127824',name:'Mount Sinai',lat:40.94704,lon:-73.02955,wu:'us/ny/mount-sinai'}]);
+let places=load('places',[]);
 let active=load('active',places[0]?.id), metric=load('metric',false), span=load('span',10);
 let fc=null, cur=0, charts=[], loading=null;
 const place=()=>places.find(p=>p.id===active)||places[0];
@@ -163,7 +168,7 @@ const wall=s=>Date.parse(s+'Z');
 const nowWall=()=>Date.now()+fc.d.utc_offset_seconds*1000;
 
 async function refresh(force){
- const p=place(); if(!p){fc=null;return draw()}
+ const p=place(); if(!p){fc=null;say();return draw()}
  fc=load('fc.'+p.id,null); 
  if(fc&&wall(fc.d.daily.time.at(-1)+'T23:00')<nowWall())fc=null;
  resetCur(); draw();
@@ -214,11 +219,10 @@ const ext=(...a)=>{const f=a.flat().filter(v=>v!=null&&!Number.isNaN(v));return 
 const cv=(k,f)=>fc.d.hourly[k].map(v=>v==null?null:f(v));
 
 function draw(){
- drawTabs(); const p=place();
+ drawTabs(); welcome(); const p=place();
  $('fc').hidden=$('tbl').hidden=!fc; $('when').textContent='';
  $('foot').innerHTML=p?(p.wu?`<p><a href="https://www.wunderground.com/forecast/${p.wu.split('/').map(encodeURIComponent).join('/')}" target="_blank" rel="noopener">Open ${esc(p.name)} on Wunderground</a></p>`:'')+
   `<p>${fc?'Updated '+esc(new Date(fc.at).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'}))+'. ':''}Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, CC BY 4.0.</p>`:'';
- if(!p)say('No places saved. Tap Places to add one.');
  if(!fc)return;
  const {hourly:H,daily:Dy}=fc.d, N=H.time.length, nd=Dy.time.length;
  const vw=Math.max(200,$('scr').clientWidth), W=Math.round(vw*nd/Math.min(span,nd)), X=i=>i/N*W, t0=wall(H.time[0]);
@@ -308,6 +312,11 @@ $('scr').addEventListener('keydown',e=>{const s={ArrowLeft:-1,ArrowRight:1}[e.ke
 
 // ---- controls
 function go(id){if(id===active)return;active=id;loading=null;persist();say();scrollTo(0,0);refresh()}
+// With no saved places the page itself hosts the place picker; otherwise it lives in the Places dialog.
+// Only move it when its home changes, so a redraw never interrupts typing.
+function welcome(){const none=!places.length,pick=$('pick'),home=none&&!$('dlg').open?$('welcome'):$('dlg');
+ $('welcome').hidden=!none;$('bar').hidden=none;
+ if(pick.parentElement!==home)home===$('dlg')?home.querySelector('.dh').after(pick):home.append(pick)}
 function drawTabs(){$('tabs').replaceChildren(...places.map(p=>{const b=document.createElement('button');b.textContent=p.name;
   b.setAttribute('aria-pressed',p===place());b.onclick=()=>go(p.id);return b}));
  const a=$('tabs').querySelector('[aria-pressed=true]');if(a)$('tabs').scrollLeft=a.offsetLeft-$('tabs').clientWidth/2+a.offsetWidth/2}
@@ -352,7 +361,8 @@ function drawList(){$('list').replaceChildren(...places.map((p,i)=>{const li=doc
   li.append(inp,mk('↑','Move up',()=>{places.splice(i-1,0,places.splice(i,1)[0]);persist();drawList();drawTabs()},!i),
    mk('✕','Remove',()=>{places.splice(i,1);try{localStorage.removeItem('td.fc.'+p.id)}catch{}
     if(p.id===active){active=places[0]?.id;loading=null;say();refresh()}persist();drawList();drawTabs()}));return li}))}
-$('edit').onclick=()=>{note();$('res').replaceChildren();drawList();$('dlg').showModal()};
+$('edit').onclick=()=>{note();$('res').replaceChildren();drawList();$('dlg').showModal();welcome()};
+$('dlg').addEventListener('close',welcome);
 $('done').onclick=()=>$('dlg').close();
 $('dlg').onclick=e=>{if(e.target===$('dlg')){const r=$('dlg').getBoundingClientRect();if(e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)$('dlg').close()}};
 
