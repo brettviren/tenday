@@ -62,6 +62,22 @@ def test_picture_covers_whole_cells(days, graphs, icons):
     assert pic.columns == GRID.columns
 
 
+@pytest.mark.parametrize("graphs, icons", [(0, False), (0, True), (5, True)])
+def test_credit_has_its_own_space(raw, graphs, icons):
+    fc = Forecast(raw, now=NOW)
+    make = lambda credit: picture.render(fc, DARK, GRID, graphs=graphs, icons=icons, fill=True, credit=credit)
+    plain, credited = make(""), make("Thanks")
+    assert credited.rows == plain.rows + 1
+    # The drawing is otherwise the same. Not compared as pixels, as smoothing varies with the height.
+    before, after = (p.svg.split("<g ", 1)[1].removesuffix("</g></svg>") for p in (plain, credited))
+    assert after.startswith(before) and "Thanks" in after.removeprefix(before)
+    # The credit is below the rest and isn't cut off.
+    after = Image.open(io.BytesIO(credited.png)).convert("RGB")
+    top = round(chart.height(graphs, icons) * GRID.cell_height / picture.LINE)
+    assert len(after.crop((0, top + 3, after.width, after.height)).getcolors()) > 1
+    assert len(after.crop((0, after.height - 2, after.width, after.height)).getcolors()) == 1
+
+
 def test_fill(raw):
     fc = Forecast(raw, now=NOW)
     corner = lambda fill: Image.open(io.BytesIO(

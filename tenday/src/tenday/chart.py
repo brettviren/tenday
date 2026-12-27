@@ -13,6 +13,7 @@ GUTTER, MARGIN = 36, 6  # left of and right of the graphs
 LEGEND, PLOT, AXIS = 34, 112, 18  # the parts of one graph
 GRAPH = LEGEND + PLOT + AXIS
 STRIP, ICON = 142, 36  # the days strip with icons, and how much of it they take
+CREDIT = 20  # a line below everything else
 HOUR_LABELS = 220  # days at least this wide get hour labels
 FONTS = "Noto Sans, DejaVu Sans, Liberation Sans, Helvetica Neue, Helvetica, Arial, sans-serif"
 
@@ -116,9 +117,9 @@ GRAPHS = {
 }
 
 
-def height(graphs: int, icons: bool) -> int:
+def height(graphs: int, icons: bool, credit: str = "") -> int:
     """Points needed to show this many graphs."""
-    return STRIP - (0 if icons else ICON) + graphs * GRAPH
+    return STRIP - (0 if icons else ICON) + graphs * GRAPH + (CREDIT if credit else 0)
 
 
 def _text(x, y, text, size, color="dim", weight=400, anchor="middle") -> str:
@@ -259,11 +260,11 @@ def _graph(graph: Graph, background: str, hours: int, width: float) -> str:
 
 def render_svg(
     fc: Forecast, palette: dict[str, str], pixels: tuple[int, int], scale: float,
-    graphs: int = len(GRAPHS), icons: bool = True, fill: bool = True,
+    graphs: int = len(GRAPHS), icons: bool = True, fill: bool = True, credit: str = "",
 ) -> str:
     """The whole picture, `pixels` in size with `scale` pixels to the point.
 
-    Without `fill` the background is transparent.
+    Without `fill` the background is transparent. Any `credit` goes along the bottom.
     """
     full_width, full_height = (n / scale for n in pixels)
     width = full_width - GUTTER - MARGIN
@@ -275,6 +276,8 @@ def render_svg(
         x = (fc.now_index + 0.5) / hours * width
         y = top + i * GRAPH + LEGEND
         out.append(f'<path d="M{x:.1f} {y}V{y + PLOT}" stroke="var(--ink)"/>')
+    if credit:
+        out.append(_text(0, height(graphs, icons) + 13, credit, 11, anchor="start"))
     backdrop = '<rect width="100%" height="100%" fill="var(--bg)"/>' if fill else ""
     return colorize(
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{pixels[0]}" height="{pixels[1]}"'

@@ -1,4 +1,7 @@
-"""Keep fetched forecasts for an hour, one file per location, in the XDG cache directory."""
+"""Keep fetched forecasts for an hour, one file per location, in the XDG cache directory.
+
+Lookups of place names are kept in the same directory by the locations module.
+"""
 
 import json
 import os
@@ -56,10 +59,10 @@ def save(place: openmeteo.Place, forecast: dict, now: float) -> None:
         pass
 
 
-def fetch_forecast(place: openmeteo.Place, now: float | None = None) -> dict:
-    """The raw forecast for a place, from the cache if it is fresh."""
+def fetch_forecast(place: openmeteo.Place, recache: bool = False, now: float | None = None) -> dict:
+    """The raw forecast for a place, from the cache if it is fresh and not told to `recache`."""
     now = time.time() if now is None else now
-    forecast = load(place, now)
+    forecast = None if recache else load(place, now)
     if forecast is None:
         forecast = openmeteo.fetch_forecast(place)
         save(place, forecast, now)

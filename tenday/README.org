@@ -17,6 +17,8 @@ tenday show 75460 -g 0 --no-icons  # only the daily numbers
 tenday show -- -33.87,151.21       # a latitude that starts with a minus sign
 tenday find Paris                  # list places with that name
 tenday show Paris -o paris.png     # a PNG file, from any terminal
+tenday show Paris -o paris.svg     # the same as SVG
+tenday show Paris --publish -o paris.png  # with the data credit in the picture
 #+end_src
 
 ~-g~ takes 0 to 5 and shows that many graphs, in this order: temperature, chance of precipitation (with cloud and humidity), precipitation, wind, pressure. The vertical line, and the numbers above each graph, are for the current hour at the place shown.
@@ -32,10 +34,11 @@ Pictures need a terminal with the kitty graphics protocol, and don't work inside
 
 * Cache
 
-Forecasts are kept for one hour in ~$XDG_CACHE_HOME/tenday/~, or ~~/.cache/tenday/~ if that is not set. There is one file per location, always holding ten days, so changing ~-d~ or any other option doesn't fetch again. A forecast is also dropped at the place's midnight, when it would start on the wrong day. Delete the directory to force a fresh fetch.
+Both caches are in ~$XDG_CACHE_HOME/tenday/~, or ~~/.cache/tenday/~ if that is not set. Give ~show~ or ~find~ the ~--recache~ option to ignore what is cached and replace it.
 
-Looking up a place by name is not cached and always needs the network. Giving ~LAT,LON~ skips the lookup.
+- Forecasts are kept for one hour in one file per location. Each always holds ten days, so changing ~-d~ or any other option doesn't fetch again. A forecast is also dropped at the place's midnight, when it would start on the wrong day.
+- Place lookups are kept in ~locations.sqlite~ and don't expire. All places with a name are saved together, so after looking up "Paris" the cache can also answer "Paris, TX". Open-Meteo is asked only when nothing cached matches.
 
 * Data
 
-Weather data by [[https://open-meteo.com][Open-Meteo]], CC BY 4.0, free for non-commercial use.
+Weather data by [[https://open-meteo.com][Open-Meteo]], CC BY 4.0, free for non-commercial use. The licence requires credit wherever the data is shown, so use ~--publish~ for pictures you share.

@@ -6,7 +6,7 @@ from dataclasses import replace
 import click
 from click.core import ParameterSource
 
-from . import TendayError, cache, kitty, openmeteo, picture
+from . import TendayError, cache, kitty, locations, openmeteo, picture
 from .chart import GRAPHS
 from .forecast import Forecast, Units
 from .theme import DARK, LIGHT
@@ -23,6 +23,16 @@ class Group(click.Group):
             return super().invoke(ctx)
         except TendayError as err:
             raise click.ClickException(str(err)) from err
+
+
+def check_output(ctx, param, value):
+    """Settle the file format before anything is fetched. "-", standard output, gets PNG."""
+    if value is None:
+        return None
+    format = "png" if value == "-" else picture.file_format(value)
+    if not format:
+        raise click.BadParameter(f"{value!r} must end in .png or .svg.")
+    return click.File("wb").convert(value, param, ctx), format
 
 
 @click.group(cls=Group, context_settings=CONTEXT)
@@ -46,10 +56,15 @@ def main():
               help="auto matches the terminal's background.")
 @click.option("-w", "--width", type=click.IntRange(MIN_COLUMNS), metavar="COLUMNS",
               help="Width of the picture.  [default: the terminal's]")
-@click.option("-o", "--output", type=click.File("wb"), metavar="FILE",
-              help="Write a PNG file instead of drawing in the terminal.")
+@click.option("-o", "--output", metavar="FILE", callback=check_output,
+              help="Write a file instead of drawing in the terminal: PNG or SVG, going by whether "
+              "FILE ends in .png or .svg. Use - to write PNG to standard output.")
+@click.option("--publish", is_flag=True,
+              help="Put the weather data credit in the picture instead of printing it, "
+              "so the picture can be shared by itself.")
+@click.option("--recache", is_flag=True, help="Look up the place and fetch its forecast again, replacing what is cached.")
 @click.pass_context
-def show(ctx, place, days, graphs, icons, units, theme, width, output):
+def show(ctx, place, days, graphs, icons, units, theme, width, output, publish, recache):
     """Show the forecast for PLACE.
 
     PLACE is a city, "city, region", postal code or LAT,LON. Put -- before a
@@ -65,15 +80,18 @@ def show(ctx, place, days, graphs, icons, units, theme, width, output):
             return
         raise click.UsageError("Give a PLACE to show.")
 
-    grid, dark = picture.FILE_GRID, theme == "dark"
-    if not output:
+    dark = theme == "dark"
+    if output:
+        file, format = output
+        grid = picture.FILE_GRIDS[format]
+    else:
         if not sys.stdout.isatty():
-            raise click.UsageError("Output is not a terminal. Use -o FILE to write a PNG.")
+            raise click.UsageError("Output is not a terminal. Use -o FILE to write a file.")
         terminal = kitty.probe()
         if not terminal.graphics:
             raise click.ClickException(
                 "This terminal doesn't support kitty graphics (tmux and screen block them). "
-                "Use -o FILE to write a PNG."
+                "Use -o FILE to write a file."
             )
         grid = kitty.grid(sys.stdout.fileno())
         if theme == "auto":
@@ -83,35 +101,36 @@ def show(ctx, place, days, graphs, icons, units, theme, width, output):
     if width:
         grid = replace(grid, columns=width)
 
-    where = openmeteo.find_place(" ".join(place))
-    fc = Forecast(cache.fetch_forecast(where), Units(units == "metric"), days=days)
+    where = locations.find_place(" ".join(place), recache)
+    fc = Forecast(cache.fetch_forecast(where, recache), Units(units == "metric"), days=days)
     pic = picture.render(
         fc, DARK if dark else LIGHT, grid, graphs=graphs, icons=icons,
-        fill=bool(output) or theme != "auto",
+        fill=bool(output) or theme != "auto", credit=openmeteo.CREDIT if publish else "",
     )
     now = fc.local_now
     heading = f"{click.style(where.label, bold=True)}  {now:%a %b} {now.day}, {fc.units.hour(now)}"
-    credit = click.style("Weather data by Open-Meteo.com, CC BY 4.0", dim=True)
+    credit = "" if publish else click.style(openmeteo.CREDIT, dim=True) + "\n"
     if output:
-        output.write(pic.png)
-        click.echo(f"{heading}\n{credit}", err=True)
+        file.write(pic.encode(format))
+        click.echo(f"{heading}\n{credit}", err=True, nl=False)
         return
     click.echo(heading)
     sys.stdout.flush()
     sys.stdout.buffer.write(kitty.encode_png(pic.png, pic.columns, pic.rows) + b"\n")
     sys.stdout.flush()
-    click.echo(credit)
+    click.echo(credit, nl=False)
 
 
 @main.command(no_args_is_help=True)
 @click.argument("query", nargs=-1, required=True)
-def find(query):
+@click.option("--recache", is_flag=True, help="Look up the name again, replacing what is cached.")
+def find(query, recache):
     """List places matching QUERY, best match first.
 
     The first is the one "tenday show" uses. To show another, give "tenday show"
     its region too, or the coordinates listed here.
     """
-    places = openmeteo.search(" ".join(query))
+    places = locations.search(" ".join(query), recache)
     if not places:
         raise TendayError(f"No place matches {' '.join(query)!r}.")
     for place in places:

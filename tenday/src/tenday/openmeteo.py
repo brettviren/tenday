@@ -12,6 +12,7 @@ from . import TendayError
 GEOCODE_URL = "https://geocoding-api.open-meteo.com/v1/search"
 FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 TIMEOUT = 15
+CREDIT = "Weather data by Open-Meteo.com, CC BY 4.0"  # required by the licence
 
 MAX_DAYS = 10
 HOURLY = (
@@ -46,10 +47,22 @@ class Place:
     lon: float
     region: str = ""
     country: str = ""
+    country_code: str = ""
 
     @property
     def label(self) -> str:
         return ", ".join(dict.fromkeys(filter(None, (self.name, self.region, self.country))))
+
+    def is_in(self, area: str) -> bool:
+        """Whether area names this place's region or country, by abbreviation or first letters."""
+        area = area.lower()
+        names = [self.region, US_STATES.get(self.region), self.country, self.country_code]
+        if self.country_code == "US":
+            names.append("USA")
+        return any(
+            name and (name.lower() == area or len(area) > 2 and name.lower().startswith(area))
+            for name in names
+        )
 
 
 def _get(url: str, **params) -> dict:
@@ -78,41 +91,18 @@ def parse_coordinates(text: str) -> Place | None:
     return Place(f"{lat:g}, {lon:g}", lat, lon)
 
 
-def _matches(result: dict, hint: str) -> bool:
-    region = result.get("admin1", "")
-    code = result.get("country_code", "")
-    names = [region, US_STATES.get(region), result.get("country"), code]
-    if code == "US":
-        names.append("USA")
-    return any(
-        name and (name.lower() == hint or len(hint) > 2 and name.lower().startswith(hint))
-        for name in names
-    )
-
-
-def search(query: str) -> list[Place]:
-    """Places matching "NAME", "NAME, REGION" or a postal code, best first."""
-    name, *hints = (part.strip() for part in query.split(","))
+def geocode(name: str) -> list[Place]:
+    """Every place with this name or postal code, best first."""
     results = _get(GEOCODE_URL, name=name, count=50, language="en", format="json").get("results", [])
-    for hint in filter(None, hints):
-        results = [r for r in results if _matches(r, hint.lower())]
     # Towns before airports, parks and the like; otherwise keep the service's ranking.
     results.sort(key=lambda r: not (r.get("feature_code") or "").startswith("PPL"))
     return [
-        Place(r["name"], r["latitude"], r["longitude"], r.get("admin1", ""), r.get("country", ""))
+        Place(
+            r["name"], r["latitude"], r["longitude"],
+            r.get("admin1") or "", r.get("country") or "", r.get("country_code") or "",
+        )
         for r in results
     ]
-
-
-def find_place(text: str) -> Place:
-    """The single best place for what the user typed."""
-    place = parse_coordinates(text)
-    if place:
-        return place
-    places = search(text)
-    if not places:
-        raise TendayError(f"No place matches {text!r}. Try just the city name or a ZIP code.")
-    return places[0]
 
 
 def fetch_forecast(place: Place) -> dict:

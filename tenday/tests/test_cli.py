@@ -4,6 +4,7 @@ import pty
 import struct
 import sys
 import termios
+import xml.etree.ElementTree as ET
 
 import pytest
 from click.testing import CliRunner
@@ -32,6 +33,33 @@ def test_show_writes_a_png(service, tmp_path):
     assert service[-1]["latitude"] == "33.66"
 
 
+def test_show_writes_an_svg(service, tmp_path):
+    path = tmp_path / "out.SVG"
+    result = run("show", "Paris", "-w", "80", "-t", "dark", "-o", str(path))
+    assert result.exit_code == 0, result.output
+    root = ET.parse(path).getroot()
+    assert (root.tag, root.get("width")) == ("{http://www.w3.org/2000/svg}svg", "800")
+    assert "var(--" not in path.read_text()
+
+
+def test_publish_moves_the_credit_into_the_picture(service, tmp_path):
+    path = tmp_path / "out.svg"
+    for options, in_picture in ([], False), (["--publish"], True):
+        result = run("show", "Paris", "-o", str(path), *options)
+        assert result.exit_code == 0, result.output
+        assert (openmeteo.CREDIT in path.read_text()) == in_picture
+        assert (openmeteo.CREDIT in result.stderr) != in_picture
+        assert result.stderr.startswith("Paris, ") and result.stderr.endswith("\n")
+
+
+@pytest.mark.parametrize("name", ["out.jpg", "out", ".svg"])
+def test_other_file_types_are_refused_first(service, tmp_path, name):
+    result = run("show", "Paris", "-o", str(tmp_path / name))
+    assert result.exit_code == 2
+    assert "must end in .png or .svg" in result.output
+    assert not service and not (tmp_path / name).exists()
+
+
 def test_png_to_stdout_is_clean(service):
     assert run("show", "Paris", "-o", "-").stdout_bytes.startswith(PNG)
 
@@ -48,6 +76,16 @@ def test_forecast_is_reused_whatever_the_options(service):
     assert run("show", "48.85,2.35", "-o", "-").exit_code == 0
     assert run("show", "Paris, TX", "-o", "-").exit_code == 0
     assert [q["latitude"] for q in service if "latitude" in q] == ["48.85", "33.66"]
+
+
+def test_recache_fetches_everything_again(service):
+    for options in ([], [], ["--recache"], []):
+        assert run("show", "Paris", "-o", "-", *options).exit_code == 0
+    assert ["name" in q for q in service] == [True, False, True, False]
+    run("find", "Paris")
+    assert len(service) == 4
+    run("find", "Paris", "--recache")
+    assert len(service) == 5
 
 
 def test_coordinates_skip_the_search(service):
