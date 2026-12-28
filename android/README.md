@@ -2,15 +2,18 @@
 
 An app that shows the [web page](../docs) full screen, and home screen widgets that show the same forecasts. It needs Android 11 or later.
 
-## Build and install
+## Install
 
-You need a JDK (17 or 21) and the Android SDK with platform 34.
+Download the APK from [Releases](https://github.com/brettviren/tenday/releases) and open it on the phone, or run `adb install -r` with it.
+
+Android only installs an update over an app signed with the same key. To go from a build signed with another key to a release, uninstall the app first. That also removes its widgets and saved places.
+
+## Build
+
+You need a JDK (17 or 21) and the Android SDK with platform 34. For your own phone:
 
     export ANDROID_HOME=~/Android/Sdk
-    ./gradlew assembleRelease
-    adb install -r app/build/outputs/apk/release/app-release.apk
-
-Or copy the APK to the phone and open it there. It is signed with your own debug key (`~/.android/debug.keystore`). Android only installs an update over an app signed with the same key, so keep that file.
+    ./gradlew installDebug
 
 The page is copied from `docs/` when building. To change the app, change the page and build again.
 
@@ -38,6 +41,22 @@ A launcher with fewer rows makes the tall ones fit. These are starting points. A
 Forecasts are fetched about once an hour. If that fails, the widget shows the last one and says how old it is.
 
 To follow the phone, a widget needs location allowed "all the time". Without that it uses the place where you last opened the app. Only an approximate location is asked for. It is rounded to about a kilometre before it goes to Open-Meteo, and Android's own geocoder is asked for the place's name.
+
+## Release
+
+Releases are signed with a key kept in [pass](https://www.passwordstore.org), under `tenday/android`. Make it once:
+
+    ./release new-key
+
+**Back up the password store and its GPG key.** If the signing key is lost, nobody can update the app without uninstalling it first.
+
+For each release, set `versionName` and raise `versionCode` in `app/build.gradle.kts`, set the same version in `../tenday/pyproject.toml`, commit, and tag it with the version. Then:
+
+    ./release
+    git push origin master 1.0
+    gh release create 1.0 app/build/tenday-1.0.apk --verify-tag --title "Ten Day 1.0" --notes-from-tag
+
+`./gradlew assembleRelease` by itself makes an unsigned APK, which can't be installed.
 
 ## Develop
 

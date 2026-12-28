@@ -1,6 +1,6 @@
 [project]
 name = "tenday"
-version = "0.1.0"
+version = "1.0"
 description = "Ten-day weather forecast strip and hourly graphs, drawn in a kitty terminal"
 readme = {file = "README.org", content-type = "text/org"}
 authors = [

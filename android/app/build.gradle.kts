@@ -18,11 +18,19 @@ android {
     // The app shows the web page itself, straight from the repository.
     sourceSets["main"].assets.srcDir("../../docs")
 
-    buildTypes {
-        release {
-            // Good enough to install by hand. A store needs a key of its own.
-            signingConfig = signingConfigs["debug"]
+    // The release script provides the key. Without it the release APK is left unsigned.
+    val keystore: String? = System.getenv("TENDAY_KEYSTORE")
+    if (keystore != null) {
+        signingConfigs.create("release") {
+            storeFile = file(keystore)
+            storePassword = System.getenv("TENDAY_KEYSTORE_PASSWORD")
+            keyAlias = "tenday"
+            keyPassword = storePassword
         }
+    }
+
+    buildTypes {
+        release { signingConfig = signingConfigs.findByName("release") }
     }
 
     compileOptions {

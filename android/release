@@ -1,0 +1,77 @@
+#!/bin/bash
+# Build the APK for a release, signed with a key kept in pass (https://www.passwordstore.org).
+#
+#   ./release new-key    make the key, once, and store it in pass
+#   ./release            build tenday-VERSION.apk
+#
+# In pass, under tenday/android (or $TENDAY_PASS):
+#   password    the keystore's password
+#   keystore    the keystore itself, a PKCS12 file as base64
+set -euo pipefail
+
+entry=${TENDAY_PASS:-tenday/android}
+cd "$(dirname "$(readlink -f "$0")")"
+
+die() { echo "release: $*" >&2; exit 1; }
+
+has() { [ -e "${PASSWORD_STORE_DIR:-$HOME/.password-store}/$entry/$1.gpg" ]; }
+
+# The unlocked keystore only ever exists here: in memory where possible, and removed on exit.
+umask 077
+tmp=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/tenday-release.XXXXXX")
+trap 'rm -rf "$tmp"' EXIT
+export TENDAY_KEYSTORE=$tmp/release.p12 TENDAY_KEYSTORE_PASSWORD
+
+fingerprint() {
+    keytool -list -v -keystore "$TENDAY_KEYSTORE" -storepass:env TENDAY_KEYSTORE_PASSWORD |
+        sed -n 's/.*SHA256: //p' | tr -d : | tr A-F a-f
+}
+
+new_key() {
+    # Replacing the key would mean that nobody could update the app they have.
+    if has password || has keystore; then die "$entry is already in pass"; fi
+
+    TENDAY_KEYSTORE_PASSWORD=$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')
+    # The name is public: it is in every APK.
+    keytool -genkeypair -keystore "$TENDAY_KEYSTORE" -storetype PKCS12 \
+        -storepass:env TENDAY_KEYSTORE_PASSWORD -alias tenday -dname "CN=Ten Day" \
+        -keyalg RSA -keysize 4096 -validity 20000
+    pass insert --multiline "$entry/password" <<<"$TENDAY_KEYSTORE_PASSWORD" >/dev/null
+    base64 "$TENDAY_KEYSTORE" | pass insert --multiline "$entry/keystore" >/dev/null
+
+    # Make sure that what pass gives back is the same key.
+    local made
+    made=$(fingerprint)
+    fetch_key
+    [ "$(fingerprint)" = "$made" ] || die "the key in pass is not the one just made"
+    echo "Stored in pass under $entry. SHA-256 of the certificate:"
+    echo "$made"
+}
+
+fetch_key() {
+    TENDAY_KEYSTORE_PASSWORD=$(pass show "$entry/password")
+    pass show "$entry/keystore" | base64 -d >"$TENDAY_KEYSTORE"
+}
+
+build() {
+    if ! has password || ! has keystore; then die "no key in pass yet, run: $0 new-key"; fi
+    export ANDROID_HOME=${ANDROID_HOME:-$HOME/Android/Sdk}
+    fetch_key
+    # Without the daemon, so the password doesn't stay behind in a running process.
+    ./gradlew --no-daemon --console=plain clean assembleRelease
+
+    local out=app/build/outputs/apk/release version signer apk
+    version=$(sed -n 's/.*"versionName": "\(.*\)".*/\1/p' $out/output-metadata.json)
+    signer=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+    apk=app/build/tenday-$version.apk
+    "$signer" verify --print-certs $out/app-release.apk | grep -q "SHA-256 digest: $(fingerprint)" ||
+        die "the APK is not signed with the key in pass"
+    cp $out/app-release.apk "$apk"
+    echo "$PWD/$apk"
+}
+
+case ${1-} in
+    "") build ;;
+    new-key) new_key ;;
+    *) die "usage: $0 [new-key]" ;;
+esac
