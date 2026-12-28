@@ -16,4 +16,6 @@ Try it on a desktop: `python3 -m http.server -d tenday 8000`, then http://localh
 Places, units, theme and the last forecast for each place are stored on the device only.
 After editing files, bump `CACHE` in `sw.js`, or just open the app twice.
 
+The same forecasts are available in a [kitty terminal](tenday) and as an [Android app with widgets](android).
+
 Data: https://open-meteo.com (CC BY 4.0, free for non-commercial use).

@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ten Day</string>
+    <string name="loading">Loading</string>
+
+    <string name="widget_settings">Widget settings</string>
+    <string name="add_widget">Add widget</string>
+    <string name="save">Save</string>
+
+    <string name="location">Location</string>
+    <string name="current_location">Current location</string>
+    <string name="one_place">One place</string>
+    <string name="query_hint">City, or city and region, or ZIP</string>
+    <string name="search">Search</string>
+    <string name="searching">Searching…</string>
+    <string name="search_failed">Search didn\'t work. Check your connection and try again.</string>
+    <string name="no_match">No places matched. Try just the city name or a ZIP code.</string>
+    <string name="choose_place">Choose a place</string>
+    <string name="locating">Finding this phone…</string>
+    <string name="not_located">Couldn\'t find this phone. The widget will keep trying.</string>
+    <string name="needs_location">Ten Day needs your permission to find this phone. Approximate location is enough.</string>
+    <string name="needs_background">For now the widget only moves when you open Ten Day. To have it follow you by itself, choose \"Allow all the time\".</string>
+    <string name="allow_location">Allow location</string>
+    <string name="allow_background">Allow all the time…</string>
+
+    <string name="contents">Contents</string>
+    <plurals name="days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <string name="no_graphs">No graphs</string>
+    <plurals name="graphs">
+        <item quantity="one">%1$d graph: %2$s</item>
+        <item quantity="other">%1$d graphs: %2$s</item>
+    </plurals>
+    <string name="icons">Weather icons</string>
+    <string name="show_place">Place name</string>
+    <string name="show_clock">Time (HH:MM)</string>
+    <string name="us" translatable="false">°F, mph, in</string>
+    <string name="metric" translatable="false">°C, km/h, mm</string>
+
+    <string name="look">Look</string>
+    <string name="background">Background</string>
+    <string name="text_color">Text</string>
+    <string-array name="text_colors">
+        <item>Automatic</item>
+        <item>Light</item>
+        <item>Dark</item>
+    </string-array>
+    <string name="credit" translatable="false">Weather data by Open-Meteo.com, CC BY 4.0</string>
+
+    <string name="two_days">2 days</string>
+    <string name="two_days_description">Two days with icons</string>
+    <string name="strip">5 day strip</string>
+    <string name="strip_description">Five days in one low row, without icons</string>
+    <string name="five_days">5 days</string>
+    <string name="five_days_description">Five days with icons</string>
+    <string name="today">Today</string>
+    <string name="today_description">Today, with a temperature graph</string>
+    <string name="five_days_graph">5 days and a graph</string>
+    <string name="five_days_graph_description">Five days with icons and a temperature graph</string>
+    <string name="three_days_graphs">3 days and 3 graphs</string>
+    <string name="three_days_graphs_description">Three days with temperature, chance of precipitation and precipitation graphs</string>
+    <string name="ten_days_graphs">10 days and 2 graphs</string>
+    <string name="ten_days_graphs_description">Ten days with icons, temperature and chance of precipitation graphs</string>
+    <string name="everything">10 days and all graphs</string>
+    <string name="everything_description">Ten days with icons and all five graphs</string>
+</resources>

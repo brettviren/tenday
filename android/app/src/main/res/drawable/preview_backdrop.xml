@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stands in for a wallpaper, so that a transparent widget looks transparent. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient android:angle="315" android:startColor="#3b6ea5" android:centerColor="#7a6aa8" android:endColor="#c0785a" />
+</shape>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Coloured with a filter to the widget's background. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="#14181d" />
+    <corners android:radius="@dimen/widget_corner" />
+</shape>
